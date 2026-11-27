@@ -1,6 +1,6 @@
 # macOS 安装指南
 
-适用：OpenCode Desktop V2（2.2.7+，实测 2.4.2），macOS 12 及以上。
+适用：OpenCode Desktop V2（2.2.7+；当前仓库在 Windows 上验证的版本为 2.4.2），macOS 12 及以上。
 
 > **验证状态**：本页依据 macOS 端 Agent 调试产出的原始操作文档适配，安装器的 macOS 路径与命令**尚未在 Mac 实机上复验**；本仓库实际完成部署、截图与校验的平台是 Windows 11。macOS 上如遇路径或权限差异，请附日志提 Issue。
 
