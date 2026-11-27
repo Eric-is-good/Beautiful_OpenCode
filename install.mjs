@@ -14,6 +14,7 @@ import os from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { findCli } from "./lib/cli.mjs"
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const PKG = "github:viralcodex/opencode-backdrop#v0.2.0"
@@ -34,38 +35,6 @@ function copyDir(src, dest) {
     if (entry.isDirectory()) copyDir(from, to)
     else if (entry.isFile()) fs.copyFileSync(from, to)
   }
-}
-
-function findCli() {
-  const candidates = []
-  if (process.env.OPENCODE_CLI) candidates.push(process.env.OPENCODE_CLI)
-
-  if (process.platform === "win32") {
-    const local = process.env.LOCALAPPDATA || ""
-    candidates.push(
-      path.join(local, "Programs", "ai.opencode.desktop", "resources", "opencode-cli.exe"),
-      path.join(local, "Programs", "@opencode-aidesktop", "resources", "opencode-cli.exe"),
-    )
-  } else if (process.platform === "darwin") {
-    candidates.push("/Applications/OpenCode.app/Contents/Resources/opencode-cli")
-  } else {
-    candidates.push("/usr/bin/opencode", "/usr/local/bin/opencode")
-  }
-
-  const names =
-    process.platform === "win32"
-      ? ["opencode.exe", "opencode-cli.exe", "opencode.cmd"]
-      : ["opencode", "opencode-cli"]
-  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
-    for (const name of names) candidates.push(path.join(dir, name))
-  }
-
-  for (const candidate of candidates) {
-    try {
-      if (candidate && fs.statSync(candidate).isFile()) return candidate
-    } catch {}
-  }
-  return null
 }
 
 function skipString(text, start) {

@@ -10,8 +10,9 @@ Thumbs.db
 # Node
 node_modules/
 
-# Personal wallpapers (keep only the shipped gradients in git)
+# Personal wallpapers (the one shipped below is intentional)
 wallpapers/*.png
 wallpapers/*.jpg
 wallpapers/*.jpeg
 wallpapers/*.webp
+!wallpapers/02-sunset-duet.png
