@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "github:viralcodex/opencode-backdrop#v0.2.0",
+      "options": {
+        "folder": "/absolute/path/to/.config/opencode/wallpapers"
+      }
+    }
+  ]
+}

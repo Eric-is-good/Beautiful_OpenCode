@@ -1,0 +1,17 @@
+# Logs and local editor files
+*.log
+.DS_Store
+Thumbs.db
+
+# Installer backups
+*.bak
+*.bak-*
+
+# Node
+node_modules/
+
+# Personal wallpapers (keep only the shipped gradients in git)
+wallpapers/*.png
+wallpapers/*.jpg
+wallpapers/*.jpeg
+wallpapers/*.webp

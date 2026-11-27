@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1600" width="2560" height="1600">
+  <defs>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#210a12"/>
+      <stop offset="50%" stop-color="#12060c"/>
+      <stop offset="100%" stop-color="#1d0b16"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="18%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#ea580c" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#210a12" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="84%" cy="20%" r="54%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#be123c" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#12060c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="72%" cy="86%" r="56%">
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.40"/>
+      <stop offset="52%" stop-color="#9f1239" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#1d0b16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g4" cx="22%" cy="84%" r="46%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.26"/>
+      <stop offset="55%" stop-color="#b45309" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#1d0b16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="50%" cy="48%" r="72%">
+      <stop offset="62%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0a0308" stop-opacity="0.56"/>
+    </radialGradient>
+  </defs>
+  <rect width="2560" height="1600" fill="url(#base)"/>
+  <rect width="2560" height="1600" fill="url(#g1)"/>
+  <rect width="2560" height="1600" fill="url(#g2)"/>
+  <rect width="2560" height="1600" fill="url(#g3)"/>
+  <rect width="2560" height="1600" fill="url(#g4)"/>
+  <rect width="2560" height="1600" fill="url(#vig)"/>
+</svg>
