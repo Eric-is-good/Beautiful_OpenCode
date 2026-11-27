@@ -39,7 +39,7 @@
 
 ### 全景解剖
 
-<p align="center"><a href="docs/images/full/panel-anatomy.jpg"><img src="docs/images/panel-anatomy.jpg" alt="全景解剖：五层上下文占比与 KPI" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-anatomy.jpg"><img src="docs/images/preview-anatomy.jpg" alt="全景解剖：五层上下文占比与 KPI" width="600"></a></p>
 
 按五层拆分上下文占比，并给出四个关键指标：
 
@@ -49,7 +49,7 @@
 
 ### SP & 规则
 
-<p align="center"><a href="docs/images/full/panel-sp.jpg"><img src="docs/images/panel-sp.jpg" alt="SP 与规则：逐字查看真实系统提示词" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-sp.jpg"><img src="docs/images/preview-sp.jpg" alt="SP 与规则：逐字查看真实系统提示词" width="600"></a></p>
 
 - 逐字查看本次请求拼装的 System Prompt（核心底座 / AGENTS.md / 环境 / 技能目录）
 - 四个会话级开关：只读安全、极简高密度、先方案再动手、深度原理解析
@@ -58,7 +58,7 @@
 
 ### 工具闸门
 
-<p align="center"><a href="docs/images/full/panel-tools.jpg"><img src="docs/images/panel-tools.jpg" alt="工具闸门：按 Token 体积管理工具 Schema" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-tools.jpg"><img src="docs/images/preview-tools.jpg" alt="工具闸门：按 Token 体积管理工具 Schema" width="600"></a></p>
 
 - 每个工具都会发送完整 JSON Schema，这里按体积排序展示
 - 关掉即从 `event.tools` 中移除，模型**物理上无法调用**，同时省下 Token
@@ -66,7 +66,7 @@
 
 ### 轨迹透视 · 轮次树
 
-<p align="center"><a href="docs/images/full/panel-trajectory.jpg"><img src="docs/images/panel-trajectory.jpg" alt="轨迹透视：轮次树与 Token 热力" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-trajectory.jpg"><img src="docs/images/preview-trajectory.jpg" alt="轨迹透视：轮次树与 Token 热力" width="600"></a></p>
 
 - 按人类对话轮次聚合：推理步数、工具次数、改文件数、耗时、Token 增量
 - 标记压缩归档、已撤销、子代理派生、截断、重试、中断、缓存重建
@@ -74,7 +74,7 @@
 
 ### 轨迹透视 · 底层电报帧
 
-<p align="center"><a href="docs/images/full/panel-wire.jpg"><img src="docs/images/panel-wire.jpg" alt="底层电报帧：1:1 的模型 API 消息帧" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-wire.jpg"><img src="docs/images/preview-wire.jpg" alt="底层电报帧：1:1 的模型 API 消息帧" width="600"></a></p>
 
 - 1:1 列出真实发给模型 API 的 `messages[]` 协议帧
 - 标出隐藏注入块（`<EPHEMERAL_MESSAGE>` / `<system-update>` / `<skill_content>`）
@@ -82,7 +82,7 @@
 
 ### 轨迹透视 · 刺客榜 & 事件流
 
-<p align="center"><a href="docs/images/full/panel-events.jpg"><img src="docs/images/panel-events.jpg" alt="Token 刺客榜：按体积排序定位膨胀源" width="600"></a></p>
+<p align="center"><a href="docs/images/full/panel-events.jpg"><img src="docs/images/preview-events.jpg" alt="Token 刺客榜：按体积排序定位膨胀源" width="600"></a></p>
 
 - 按 Token 体积排序，快速定位「Token 刺客」
 - 可按改过文件、状态/技能/压缩、截断/重试/异常筛选
