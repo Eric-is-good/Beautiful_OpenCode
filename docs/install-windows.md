@@ -2,6 +2,8 @@
 
 适用：OpenCode Desktop V2（2.2.7+，实测 2.4.2），Windows 10/11。
 
+> **验证状态**：本页流程已在 Windows 11 实机完整跑通（OpenCode Desktop 2.4.2），截图也来自该环境。
+
 ## 环境要求
 
 - OpenCode Desktop V2 已安装
@@ -61,17 +63,14 @@ node verify.mjs
 
 ## 安装后设置
 
-| 位置 | 设置 |
-| --- | --- |
-| 设置 → 外观 | 配色「深色」，主题 **macOS Frosted Glass** |
-| 设置 → 偏好设置 → 常规 | 界面布局「侧边标签页」 |
-| 设置 → 实验 | 开启「新版时间线」 |
-| 设置 → Wallpapers | 选壁纸；画廊为空时点 **Change folder** 选 `C:\Users\<你>\.config\opencode\wallpapers` |
+完整说明见 **[配置与使用](configuration.md)**。最短清单：
 
-快捷键：
+- 设置 → 外观：深色 + **macOS Frosted Glass**
+- 设置 → 偏好设置 → 常规：界面布局「侧边标签页」
+- 设置 → 实验：开启「新版时间线」
+- 设置 → Wallpapers：选图；画廊为空时点 **Change folder** 选 `C:\Users\<你>\.config\opencode\wallpapers`
 
-- 打开掌控台：**Ctrl+Shift+K**，或聊天框输入 `/studio`
-- 换壁纸：`/wallpaper`
+快捷键：**Ctrl+Shift+K** 打开掌控台（或 `/studio`），`/wallpaper` 换壁纸。
 
 ## 壁纸
 

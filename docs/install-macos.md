@@ -2,6 +2,8 @@
 
 适用：OpenCode Desktop V2（2.2.7+，实测 2.4.2），macOS 12 及以上。
 
+> **验证状态**：本页依据 macOS 端 Agent 调试产出的原始操作文档适配，安装器的 macOS 路径与命令**尚未在 Mac 实机上复验**；本仓库实际完成部署、截图与校验的平台是 Windows 11。macOS 上如遇路径或权限差异，请附日志提 Issue。
+
 ## 为什么这样装是安全的
 
 macOS 版 `/Applications/OpenCode.app` 启用了 `ElectronAsarIntegrity` SHA256 校验。解包修改 `app.asar` 里的 CSS 会导致：
@@ -74,17 +76,14 @@ node verify.mjs
 
 ## 安装后设置
 
-| 位置 | 设置 |
-| --- | --- |
-| 设置 → 外观 | 配色「深色」，主题 **macOS Frosted Glass**（可缩放 105%） |
-| 设置 → 偏好设置 → 常规 | 界面布局「侧边标签页」 |
-| 设置 → 实验 | 开启「新版时间线」 |
-| 设置 → Wallpapers | 选壁纸；画廊为空时点 **Change folder** 选 `~/.config/opencode/wallpapers` |
+完整说明见 **[配置与使用](configuration.md)**。最短清单：
 
-快捷键：
+- 设置 → 外观：深色 + **macOS Frosted Glass**
+- 设置 → 偏好设置 → 常规：界面布局「侧边标签页」
+- 设置 → 实验：开启「新版时间线」
+- 设置 → Wallpapers：选图；画廊为空时点 **Change folder** 选 `~/.config/opencode/wallpapers`
 
-- 打开掌控台：**⌘⇧K**，或聊天框输入 `/studio`
-- 换壁纸：`/wallpaper`
+快捷键：**⌘⇧K** 打开掌控台（或 `/studio`），`/wallpaper` 换壁纸。
 
 ## 壁纸
 
