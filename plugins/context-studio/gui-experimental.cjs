@@ -768,8 +768,8 @@ function analyzeCompleteTrajectory(rawMessages, sessionInfo) {
     const subagentIDs = [];
     const changedFiles = Array.isArray(msg.snapshot?.files) ? msg.snapshot.files : [];
     let isTruncated = false;
-    let hasError = Boolean(msg.error || msg._turnOutcome === "failed");
     let isInterrupted = msg._turnOutcome === "interrupted" || msg.error?.type === "aborted";
+    let hasError = !isInterrupted && Boolean(msg.error || msg._turnOutcome === "failed");
     let retryCount = msg.retry?.attempt || 0;
     let finishReason = msg.finish || "";
     let ttftMs = 0;
