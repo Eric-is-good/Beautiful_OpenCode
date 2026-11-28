@@ -150,4 +150,6 @@ OpenCode V2 会为「全局目录」和「具体项目目录」分别启动插�
 - 本地插件目录会被自动发现，**不需要**写进 `plugins` 数组；写进去反而可能出现重复实例。
 - 壁纸文件上限 8 MiB，支持 PNG / JPEG / WebP / SVG 与子目录。
 - `install.mjs` 修改 `opencode.json(c)` 前会生成 `.bak-<timestamp>` 备份。
-- 若 `opencode reload` 报 `DirectoryNotFoundError`，通常是项目表里残留了已删除的目录，可在应用里移除对应项目后重试。
+- 若 `opencode reload` 报 `DirectoryNotFoundError`，通常是项目表里残留了已删除的目录，可在应用里移除对应项目，或 `opencode-cli service restart` 后重试。
+- 配置文件没有时，`opencode-cli plugin add` 会新建 `opencode.json`；安装器因此先执行 `plugin add`，再去找真正包含条目的文件补写壁纸目录，避免出现 `opencode.json` 与 `opencode.jsonc` 各一份、插件被加载两次。
+- OpenCode V2 的 CLI 通过后台 service 工作，`OPENCODE_CONFIG_DIR` 只影响安装器写文件的位置，不会改变 service 读取的目录。

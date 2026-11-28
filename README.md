@@ -14,20 +14,40 @@
 
 ## 一眼看到的变化
 
-- **壁纸真正铺满整窗**：左侧会话栏、中间对话区、右侧面板共用同一张画布，16% 轻纱而不是 80% 黑罩，颜色通透、层次清楚。
-- **对话变成悬浮水晶卡片**：AI 正文有独立卡片边界，代码块、消息气泡、输入框全部毛玻璃化，全屏不再空旷。
-- **右侧多了一只「飞行记录仪」**：System Prompt、Tools Schema、隐藏注入块、工具 I/O、压缩与撤销边界，全部可以在「✦ 掌控台」里逐层展开。
-- **窗口模式也不挤**：面板变窄时徽章自动换行、页签横向滚动，全屏布局保持不变。
+- **壁纸铺满整个窗口**：会话栏、对话区、右侧面板共用一张画布，只盖 16% 的轻纱（原版是 80% 黑罩），颜色通透、层次清楚。
+- **对话变成悬浮水晶卡片**：AI 回复、代码块、消息气泡、输入框全部毛玻璃化，全屏也不空旷。
+- **右侧多了「✦ 掌控台」**：System Prompt、Tools Schema、隐藏注入块、工具 I/O、压缩与撤销边界，逐层展开看。
+- **窄窗口也不挤**：面板变窄时徽章自动换行、页签横向滚动，全屏布局不受影响。
+- **不碰 App 本体**：不改 `app.asar`、不需要 sudo，签名和自动更新照常；所有改动都在 `~/.config/opencode/`，一条命令即可卸载。
 
-## 平台与验证
+## 快速开始
+
+需要 OpenCode Desktop V2（2.2.7+）和 Node.js 18+。
+
+**macOS**
+
+```bash
+brew install node            # 已有 Node.js 可跳过
+git clone https://github.com/Eric-is-good/Beautiful_OpenCode.git
+cd Beautiful_OpenCode
+./install.sh                 # 安装 + 健康检查
+```
+
+**Windows**
+
+```powershell
+git clone https://github.com/Eric-is-good/Beautiful_OpenCode.git
+cd Beautiful_OpenCode
+node install.mjs; node verify.mjs   # 或双击 install.cmd
+```
+
+装完在 App 里把主题切到 **macOS Frosted Glass**、在 Wallpapers 里选一张图，按 **⌘⇧K / Ctrl+Shift+K** 打开掌控台。详细步骤见 [macOS 安装](docs/install-macos.md) / [Windows 安装](docs/install-windows.md)。
 
 | 平台 | 状态 |
 | --- | --- |
-| Windows 11 | ✅ 已在实机完整部署、截图并验证（OpenCode Desktop 2.4.2） |
-| macOS | ⚠️ **未实机复验**：代码与操作流程来自 Mac 端 Agent 调试产出的原始操作文档，本仓库据此适配，安装器的 macOS 路径尚未在 Mac 上跑过 |
-| Linux | ⚠️ 未实测（安装器已包含 Linux 路径，理论可用） |
-
-> **背景说明**：这套插件的视觉与交互最早是在 macOS 端由另一个 Agent 调试出来的，并留下了一份完整的操作文档。本仓库把其中的源码、壁纸与步骤整理成可复用项目，在 Windows 上完成了实际部署、截图与健康校验；macOS 部分是按那份文档适配的，**不是我们在 Mac 实机上验证的结果**。如果你在 Mac 上跑出问题，欢迎提 Issue 附上日志。
+| macOS | ✅ 安装、校验、卸载已在实机跑通（macOS 27.2 · OpenCode Desktop 2.4.2） |
+| Windows 11 | ✅ 实机部署并截图（OpenCode Desktop 2.4.2）；本页截图来自 Windows |
+| Linux | ⚠️ 安装器包含 Linux 路径，未实测 |
 
 ---
 
@@ -110,30 +130,12 @@
 
 ---
 
-## 安装
-
-| 平台 | 指南 |
-| --- | --- |
-| macOS | [docs/install-macos.md](docs/install-macos.md) |
-| Windows | [docs/install-windows.md](docs/install-windows.md) |
-
-最短路径：
-
-```bash
-git clone https://github.com/Eric-is-good/Beautiful_OpenCode.git
-cd Beautiful_OpenCode
-node install.mjs     # 复制插件与壁纸，配置壁纸目录
-node verify.mjs      # 三项插件必须全部 active
-```
-
-安装细节、Gatekeeper 处理、自定义 CLI 路径、卸载方法都在对应子页面里，本页只做展示。
-
 ## 文档
 
 | 文档 | 内容 |
 | --- | --- |
-| [macOS 安装](docs/install-macos.md) | App 内 CLI、权限、验证、卸载 |
-| [Windows 安装](docs/install-windows.md) | `install.cmd`、PowerShell、路径格式 |
+| [macOS 安装](docs/install-macos.md) | 安装器做了什么、Gatekeeper、验证、更新与卸载 |
+| [Windows 安装](docs/install-windows.md) | `install.cmd`、PowerShell、路径格式、卸载 |
 | [配置与使用](docs/configuration.md) | 主题、布局、壁纸、快捷键、掌控台用法 |
 | [实现原理](docs/architecture.md) | 五层上下文、毛玻璃分层、跨 Location 缓存、踩坑记录 |
 
@@ -141,6 +143,7 @@ node verify.mjs      # 三项插件必须全部 active
 
 - 不修改 `app.asar`，不破坏应用签名与自动更新；所有改动都在 `~/.config/opencode/`。
 - 本地插件目录会被 OpenCode 自动发现，不需要写进 `plugins` 数组。
+- 安装器修改 `opencode.json(c)` 前会生成 `.bak-<时间戳>` 备份，可重复执行。
 - 掌控台快照写入 `~/.cache/opencode/context-studio/`，避免触发配置监听循环。
 - 壁纸底座为第三方项目 [viralcodex/opencode-backdrop](https://github.com/viralcodex/opencode-backdrop)（MIT）。
 

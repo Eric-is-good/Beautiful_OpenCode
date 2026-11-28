@@ -2,199 +2,217 @@
 /**
  * Beautiful_OpenCode installer
  *
- * Copies the local plugins and wallpapers into the OpenCode config directory
- * and wires the wallpaper plugin (opencode-backdrop) into opencode.json(c).
- *
- * Usage:
  *   node install.mjs
- *   OPENCODE_CONFIG_DIR=/custom/path node install.mjs
+ *
+ * 1. Checks Node.js and the OpenCode CLI bundled with the desktop app.
+ * 2. Replaces the local plugins in ~/.config/opencode/plugins/.
+ * 3. Copies the bundled wallpapers to ~/.config/opencode/wallpapers/.
+ * 4. Installs opencode-backdrop and points it at the wallpaper folder.
+ * 5. Asks the running OpenCode server to reload.
+ *
+ * Safe to run repeatedly; config files are backed up before they are edited.
  */
 import fs from "node:fs"
-import os from "node:os"
 import path from "node:path"
-import { spawnSync } from "node:child_process"
-import { fileURLToPath } from "node:url"
-import { findCli } from "./lib/cli.mjs"
+import {
+  BACKDROP,
+  CONFIG_DIR,
+  CONFIG_FILES,
+  LOCAL_PLUGINS,
+  PLUGIN_DIR,
+  ROOT,
+  WALLPAPER_DIR,
+  backup,
+  checkNode,
+  cliHint,
+  configState,
+  copyDir,
+  countImages,
+  findCli,
+  log,
+  runCli,
+  shippedWallpapers,
+  tilde,
+} from "./lib/common.mjs"
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url))
-const PKG = "github:viralcodex/opencode-backdrop#v0.2.0"
-const CONFIG_DIR =
-  process.env.OPENCODE_CONFIG_DIR || path.join(os.homedir(), ".config", "opencode")
-const PLUGIN_DIR = path.join(CONFIG_DIR, "plugins")
-const WALLPAPER_DIR = path.join(CONFIG_DIR, "wallpapers")
-
-const say = (msg = "") => console.log(msg)
-const ok = (msg) => console.log(`  \u2713 ${msg}`)
-const warn = (msg) => console.log(`  ! ${msg}`)
-
-function copyDir(src, dest) {
-  fs.mkdirSync(dest, { recursive: true })
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const from = path.join(src, entry.name)
-    const to = path.join(dest, entry.name)
-    if (entry.isDirectory()) copyDir(from, to)
-    else if (entry.isFile()) fs.copyFileSync(from, to)
-  }
-}
+const FOLDER = WALLPAPER_DIR.replaceAll("\\", "/")
+const ENTRY = [
+  "{",
+  `      "package": "${BACKDROP}",`,
+  `      "options": { "folder": ${JSON.stringify(FOLDER)} }`,
+  "    }",
+].join("\n")
 
 function skipString(text, start) {
-  let i = start + 1
-  while (i < text.length) {
-    if (text[i] === "\\") {
-      i += 2
-      continue
-    }
-    if (text[i] === '"') return i
-    i++
+  for (let i = start + 1; i < text.length; i++) {
+    if (text[i] === "\\") i++
+    else if (text[i] === '"') return i
   }
-  return i
+  return text.length
 }
 
-function findObjectBounds(text, from) {
+function objectBounds(text, from) {
   const start = text.lastIndexOf("{", from)
   if (start === -1) return null
   let depth = 0
   for (let i = start; i < text.length; i++) {
-    const ch = text[i]
-    if (ch === '"') {
-      i = skipString(text, i)
-      continue
-    }
-    if (ch === "{") depth++
-    else if (ch === "}") {
-      depth--
-      if (depth === 0) return [start, i]
-    }
+    if (text[i] === '"') i = skipString(text, i)
+    else if (text[i] === "{") depth++
+    else if (text[i] === "}" && --depth === 0) return [start, i]
   }
   return null
 }
 
-function patchConfig(text, folder) {
-  const idx = text.indexOf(`"${PKG}"`)
-  if (idx === -1) return { found: false, changed: false, text }
+/** Make sure the backdrop entry carries the wallpaper folder. Returns null if nothing changes. */
+function patchEntry(text) {
+  const quoted = `"${BACKDROP}"`
+  const idx = text.indexOf(quoted)
+  if (!/"package"\s*:\s*$/.test(text.slice(0, idx)))
+    return text.slice(0, idx) + ENTRY + text.slice(idx + quoted.length)
 
-  const isPackageValue = /"package"\s*:\s*$/.test(text.slice(0, idx))
-  const quotedFolder = JSON.stringify(folder)
-
-  if (!isPackageValue) {
-    const entry = `{\n      "package": "${PKG}",\n      "options": {\n        "folder": ${quotedFolder}\n      }\n    }`
-    return {
-      found: true,
-      changed: true,
-      text: text.slice(0, idx) + entry + text.slice(idx + PKG.length + 2),
-    }
-  }
-
-  const bounds = findObjectBounds(text, idx)
-  if (!bounds) return { found: true, changed: false, text }
+  const bounds = objectBounds(text, idx)
+  if (!bounds) return null
   const [start, end] = bounds
   let obj = text.slice(start, end + 1)
+  if (/"folder"\s*:/.test(obj)) return null
+  obj = /"options"\s*:\s*\{/.test(obj)
+    ? obj.replace(/"options"\s*:\s*\{/, (m) => `${m} "folder": ${JSON.stringify(FOLDER)},`)
+    : obj.replace(quoted, `${quoted},\n      "options": { "folder": ${JSON.stringify(FOLDER)} }`)
+  return text.slice(0, start) + obj + text.slice(end + 1)
+}
 
-  if (/"folder"\s*:/.test(obj)) return { found: true, changed: false, text }
+/** Add the backdrop entry to a config that does not mention it yet (used when the CLI is unavailable). */
+function insertEntry(text) {
+  if (!text.trim()) return `{\n  "$schema": "https://opencode.ai/config.json",\n  "plugins": [\n    ${ENTRY}\n  ]\n}\n`
+  const array = /"plugins"\s*:\s*\[/.exec(text)
+  if (array) {
+    const at = array.index + array[0].length
+    const empty = /^\s*\]/.test(text.slice(at))
+    return `${text.slice(0, at)}\n    ${ENTRY}${empty ? "\n  " : ","}${text.slice(at)}`
+  }
+  const brace = text.indexOf("{")
+  if (brace === -1) return null
+  return `${text.slice(0, brace + 1)}\n  "plugins": [\n    ${ENTRY}\n  ],${text.slice(brace + 1)}`
+}
 
-  if (/"options"\s*:\s*\{/.test(obj)) {
-    obj = obj.replace(
-      /"options"\s*:\s*\{/,
-      `"options": {\n        "folder": ${quotedFolder},`,
-    )
-  } else {
-    obj = obj.replace(
-      /"package"\s*:\s*"(?:[^"\\]|\\.)*"/,
-      (match) =>
-        `${match},\n      "options": {\n        "folder": ${quotedFolder}\n      }`,
-    )
+function writeConfig(file, text) {
+  const saved = fs.existsSync(file) ? backup(file) : null
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, text, "utf8")
+  return saved
+}
+
+function preflight() {
+  log.step("1/5 Preflight")
+  checkNode()
+  log.ok(`Node.js ${process.versions.node}`)
+
+  if (process.env.OPENCODE_CONFIG_DIR)
+    log.warn("OPENCODE_CONFIG_DIR is set; the OpenCode background service must use the same directory")
+
+  const cli = findCli()
+  if (!cli) {
+    if (process.platform === "darwin")
+      throw new Error(
+        "OpenCode.app not found. Install OpenCode Desktop, or set OPENCODE_CLI=/path/to/OpenCode.app/Contents/Resources/opencode-cli",
+      )
+    log.warn("OpenCode CLI not found; plugins will still be copied and configured")
+    return null
+  }
+  const version = runCli(cli, ["--version"])
+  if (!version.ok) throw new Error(`${tilde(cli)} failed to start: ${version.out}\n  Fix: ${cliHint(cli)}`)
+  log.ok(`${version.out} (${tilde(cli)})`)
+  return cli
+}
+
+function installPlugins() {
+  log.step("2/5 Local plugins")
+  for (const name of LOCAL_PLUGINS) {
+    const dest = path.join(PLUGIN_DIR, name)
+    fs.rmSync(dest, { recursive: true, force: true })
+    copyDir(path.join(ROOT, "plugins", name), dest)
+    log.ok(tilde(dest))
+  }
+}
+
+function installWallpapers() {
+  log.step("3/5 Wallpapers")
+  fs.mkdirSync(WALLPAPER_DIR, { recursive: true })
+  const files = shippedWallpapers()
+  for (const file of files)
+    fs.copyFileSync(path.join(ROOT, "wallpapers", file), path.join(WALLPAPER_DIR, file))
+  log.ok(`${files.length} bundled, ${countImages(WALLPAPER_DIR)} total in ${tilde(WALLPAPER_DIR)}`)
+}
+
+function configureBackdrop(cli) {
+  log.step("4/5 Wallpaper plugin (opencode-backdrop)")
+  let state = configState()
+
+  if (!state.referencing.length && cli) {
+    log.info(`opencode-cli plugin add ${BACKDROP}`)
+    const added = runCli(cli, ["plugin", "add", BACKDROP])
+    if (added.ok) log.ok("package installed")
+    else log.warn(`plugin add failed, writing the config entry directly:\n    ${added.out}`)
+    state = configState()
   }
 
-  return { found: true, changed: true, text: text.slice(0, start) + obj + text.slice(end + 1) }
+  if (!state.referencing.length) {
+    const target = state.existing[0] || CONFIG_FILES[0]
+    const text = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : ""
+    const next = insertEntry(text)
+    if (!next) throw new Error(`could not parse ${target}; add this to its "plugins" array:\n${ENTRY}`)
+    writeConfig(target, next)
+    log.ok(`added entry to ${tilde(target)}`)
+    state = configState()
+  }
+
+  for (const file of state.referencing) {
+    const next = patchEntry(fs.readFileSync(file, "utf8"))
+    if (!next) {
+      log.ok(`wallpaper folder already set in ${tilde(file)}`)
+      continue
+    }
+    const saved = writeConfig(file, next)
+    log.ok(`wallpaper folder set in ${tilde(file)} (backup: ${path.basename(saved)})`)
+  }
+
+  if (state.referencing.length > 1)
+    log.warn(
+      `the plugin is listed in ${state.referencing.map(tilde).join(" and ")}; keep only one copy to avoid loading it twice`,
+    )
+}
+
+function reload(cli) {
+  log.step("5/5 Reload")
+  if (!cli) return log.warn("skipped (no CLI); restart OpenCode Desktop")
+  const result = runCli(cli, ["reload"])
+  if (result.ok) log.ok("OpenCode configuration reloaded")
+  else log.warn(`reload failed, restart OpenCode Desktop instead:\n    ${result.out.split("\n")[0]}`)
 }
 
 function main() {
-  say("Beautiful_OpenCode \u2014 installer")
-  say(`  config:     ${CONFIG_DIR}`)
-  say(`  plugins:    ${PLUGIN_DIR}`)
-  say(`  wallpapers: ${WALLPAPER_DIR}`)
-  say()
+  log.title("Beautiful_OpenCode installer")
+  log.info(`config: ${tilde(CONFIG_DIR)}`)
 
-  if (!fs.existsSync(ROOT)) throw new Error(`install directory not found: ${ROOT}`)
+  const cli = preflight()
+  installPlugins()
+  installWallpapers()
+  configureBackdrop(cli)
+  reload(cli)
 
-  say("1/3 Copying local plugins")
-  copyDir(path.join(ROOT, "plugins"), PLUGIN_DIR)
-  ok("macos-frosted-ui, context-studio")
-
-  say("2/3 Copying wallpapers")
-  fs.mkdirSync(WALLPAPER_DIR, { recursive: true })
-  for (const file of fs.readdirSync(path.join(ROOT, "wallpapers"))) {
-    if (!/\.(svg|png|jpe?g|webp)$/i.test(file)) continue
-    fs.copyFileSync(path.join(ROOT, "wallpapers", file), path.join(WALLPAPER_DIR, file))
-  }
-  ok(`${fs.readdirSync(WALLPAPER_DIR).length} image(s) available`)
-
-  say("3/3 Configuring opencode.json(c)")
-
-  const cli = findCli()
-  let configPath = null
-  for (const name of ["opencode.jsonc", "opencode.json"]) {
-    const candidate = path.join(CONFIG_DIR, name)
-    if (fs.existsSync(candidate)) {
-      configPath = candidate
-      break
-    }
-  }
-  if (!configPath) configPath = path.join(CONFIG_DIR, "opencode.jsonc")
-
-  const alreadyConfigured =
-    fs.existsSync(configPath) && fs.readFileSync(configPath, "utf8").includes(PKG)
-
-  if (cli && !alreadyConfigured) {
-    say(`  running: ${path.basename(cli)} plugin add ${PKG}`)
-    const result = spawnSync(cli, ["plugin", "add", PKG], { stdio: "inherit" })
-    if (result.status !== 0) warn("plugin add did not finish; the config entry will still be written")
-  } else if (cli) {
-    ok("wallpaper package already referenced")
-  } else {
-    warn("OpenCode CLI not found; OpenCode will install the package on next start")
-  }
-
-  const folder = WALLPAPER_DIR.replaceAll("\\", "/")
-  let text = fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : ""
-
-  if (!text.trim()) {
-    text = `{\n  "$schema": "https://opencode.ai/config.json",\n  "plugins": []\n}\n`
-  }
-
-  const patched = patchConfig(text, folder)
-  if (!patched.found) {
-    const entry = `{\n      "package": "${PKG}",\n      "options": {\n        "folder": ${JSON.stringify(folder)}\n      }\n    }`
-    if (/"plugins"\s*:\s*\[/.test(text)) {
-      text = text.replace(/"plugins"\s*:\s*\[\s*\]/, (m) => m.replace(/\[\s*\]/, `[\n    ${entry}\n  ]`))
-      fs.mkdirSync(CONFIG_DIR, { recursive: true })
-      fs.writeFileSync(configPath, text, "utf8")
-      ok(`added plugin entry to ${path.basename(configPath)}`)
-    } else {
-      warn("no plugins array found; add this entry manually:")
-      say(entry)
-    }
-  } else if (patched.changed) {
-    fs.mkdirSync(CONFIG_DIR, { recursive: true })
-    fs.copyFileSync(configPath, `${configPath}.bak-${Date.now()}`)
-    fs.writeFileSync(configPath, patched.text, "utf8")
-    ok(`wallpaper folder set in ${path.basename(configPath)} (backup created)`)
-  } else {
-    ok("wallpaper folder already configured")
-  }
-
-  say()
-  say("Done. Next in OpenCode Desktop:")
-  say("  Settings \u2192 Appearance          Dark + \"macOS Frosted Glass\"")
-  say("  Settings \u2192 Wallpapers          pick an image (folder already set)")
-  say("  Settings \u2192 Experimental        enable the new timeline")
-  say("  Ctrl/Cmd + Shift + K            open \u2726 Context Studio")
-  say()
+  const mod = process.platform === "darwin" ? "\u2318\u21e7K" : "Ctrl+Shift+K"
+  log.title("\nDone. Finish in OpenCode Desktop:")
+  log.info("Settings \u2192 Appearance      Dark + \"macOS Frosted Glass\"")
+  log.info("Settings \u2192 General         Layout: side tabs")
+  log.info("Settings \u2192 Experimental    New timeline: on")
+  log.info("Settings \u2192 Wallpapers      pick an image")
+  log.info(`${mod.padEnd(27)}open \u2726 Context Studio`)
+  console.log("\nCheck health any time with: node verify.mjs")
 }
 
 try {
   main()
 } catch (error) {
-  console.error(`\nInstall failed: ${error.message}`)
+  log.fail(`Install failed: ${error.message}`)
   process.exitCode = 1
 }

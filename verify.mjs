@@ -1,130 +1,105 @@
 #!/usr/bin/env node
 /**
- * Beautiful_OpenCode verification
+ * Beautiful_OpenCode health check
  *
- * Mirrors the health check from the original guide:
- *   1. `opencode plugin list`
- *   2. `opencode api plugin.list`
- *   3. local plugin and wallpaper files
- *
- * Usage:
  *   node verify.mjs
+ *
+ * Exits non-zero unless all three plugins are active in the running OpenCode server.
  */
 import fs from "node:fs"
-import os from "node:os"
 import path from "node:path"
-import { spawnSync } from "node:child_process"
-import { findCli } from "./lib/cli.mjs"
-
-const CONFIG_DIR =
-  process.env.OPENCODE_CONFIG_DIR || path.join(os.homedir(), ".config", "opencode")
-const PLUGIN_DIR = path.join(CONFIG_DIR, "plugins")
-const WALLPAPER_DIR = path.join(CONFIG_DIR, "wallpapers")
-const EXPECTED = ["wallpaper", "macos-frosted-ui", "context-studio"]
-
-const ok = (msg) => console.log(`  \u2713 ${msg}`)
-const bad = (msg) => console.log(`  \u2717 ${msg}`)
+import {
+  CONFIG_DIR,
+  EXPECTED_PLUGINS,
+  LOCAL_PLUGINS,
+  PLUGIN_DIR,
+  WALLPAPER_DIR,
+  cliHint,
+  configState,
+  countImages,
+  findCli,
+  log,
+  runCli,
+  tilde,
+} from "./lib/common.mjs"
 
 let failed = false
+const fail = (msg) => {
+  log.fail(msg)
+  failed = true
+}
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
-function run(cli, args) {
-  return spawnSync(cli, args, { encoding: "utf8", timeout: 120000 })
-}
-
-function listPlugins(cli) {
-  let result = run(cli, ["plugin", "list"])
-  // Right after an install the server may still be reloading plugins.
-  if ((result.stdout || "").includes("No plugins found")) {
-    sleep(2000)
-    result = run(cli, ["plugin", "list"])
+function pluginStates(cli) {
+  // The server may still be loading plugins right after an install or reload.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const result = runCli(cli, ["api", "plugin.list"])
+    if (!result.ok) return { error: result.out }
+    let parsed
+    try {
+      parsed = JSON.parse(result.stdout)
+    } catch {
+      return { error: result.out.slice(0, 500) }
+    }
+    const plugins = Array.isArray(parsed) ? parsed : parsed.data || []
+    const settled = EXPECTED_PLUGINS.every((id) => {
+      const status = plugins.find((p) => p.id === id)?.state?.status
+      return status && status !== "loading"
+    })
+    if (settled || attempt === 4) return { plugins }
+    sleep(1500)
   }
-  return result
 }
 
-console.log("Beautiful_OpenCode \u2014 verification")
-console.log(`  config: ${CONFIG_DIR}`)
+log.title("Beautiful_OpenCode health check")
+log.info(`config: ${tilde(CONFIG_DIR)}`)
 
+log.step("1/3 OpenCode")
 const cli = findCli()
 if (!cli) {
-  bad("OpenCode CLI not found (set OPENCODE_CLI to the opencode-cli binary)")
+  fail("OpenCode CLI not found (set OPENCODE_CLI to the opencode-cli binary)")
   process.exit(1)
 }
-ok(`CLI: ${cli}`)
-
-const version = run(cli, ["--version"])
-const versionText = (version.stdout || version.stderr || "").trim()
-if (versionText) ok(`version: ${versionText}`)
-
-console.log("\n1/3 plugin list")
-const list = listPlugins(cli)
-if (list.status !== 0) {
-  bad("`plugin list` failed")
-  console.log((list.stderr || list.stdout || "").trim())
-  failed = true
-} else {
-  console.log(
-    (list.stdout || "")
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => `  ${line}`)
-      .join("\n"),
-  )
+const version = runCli(cli, ["--version"])
+if (!version.ok) {
+  fail(`${tilde(cli)} failed to start: ${version.out}`)
+  log.info(`Fix: ${cliHint(cli)}`)
+  process.exit(1)
 }
+log.ok(`${version.out} (${tilde(cli)})`)
 
-console.log("\n2/3 capabilities")
-const api = run(cli, ["api", "plugin.list"])
-let plugins = []
-try {
-  const parsed = JSON.parse(api.stdout || "{}")
-  plugins = Array.isArray(parsed) ? parsed : parsed.data || []
-} catch {
-  bad("could not parse `api plugin.list` output")
-  console.log((api.stderr || api.stdout || "").trim().slice(0, 500))
-  failed = true
-}
-
-for (const id of EXPECTED) {
+log.step("2/3 Plugins")
+const { plugins, error } = pluginStates(cli)
+if (error) fail(`could not query the OpenCode server: ${error}`)
+for (const id of EXPECTED_PLUGINS) {
+  if (!plugins) break
   const plugin = plugins.find((item) => item.id === id)
   if (!plugin) {
-    bad(`${id}: not registered`)
-    failed = true
+    fail(`${id}: not registered`)
     continue
   }
-  const features = Object.entries(plugin.features || {})
-    .filter(([, enabled]) => enabled)
-    .map(([name]) => name)
+  const status = plugin.state?.status || "unknown"
+  const features = Object.keys(plugin.features || {})
+    .filter((name) => plugin.features[name])
     .join("+")
-  const state = plugin.state?.status || "unknown"
-  if (state === "active") ok(`${id}: ${state} (${features})`)
-  else {
-    bad(`${id}: ${state}`)
-    failed = true
-  }
+  if (status === "active") log.ok(`${id}: active (${features})`)
+  else fail(`${id}: ${status}${plugin.state?.error ? ` \u2014 ${plugin.state.error}` : ""}`)
 }
 
-console.log("\n3/3 local files")
-for (const dir of ["macos-frosted-ui", "context-studio"]) {
-  const target = path.join(PLUGIN_DIR, dir, "index.ts")
-  if (fs.existsSync(target)) ok(`plugins/${dir}/index.ts`)
-  else {
-    bad(`plugins/${dir}/index.ts missing`)
-    failed = true
-  }
+log.step("3/3 Files")
+for (const name of LOCAL_PLUGINS) {
+  const entry = path.join(PLUGIN_DIR, name, "index.ts")
+  if (fs.existsSync(entry)) log.ok(tilde(entry))
+  else fail(`${tilde(entry)} missing (run node install.mjs)`)
 }
-if (fs.existsSync(WALLPAPER_DIR)) {
-  const images = fs
-    .readdirSync(WALLPAPER_DIR)
-    .filter((file) => /\.(svg|png|jpe?g|webp)$/i.test(file))
-  ok(`wallpapers: ${images.length} image(s)`)
-} else {
-  bad("wallpaper directory missing")
-  failed = true
-}
+const images = countImages(WALLPAPER_DIR)
+if (images) log.ok(`${images} wallpaper(s) in ${tilde(WALLPAPER_DIR)}`)
+else fail(`no wallpapers in ${tilde(WALLPAPER_DIR)}`)
 
-console.log(
-  failed
-    ? "\nResult: FAILED \u2014 see the items marked \u2717 above.\n"
-    : "\nResult: OK \u2014 all three plugins are active.\n",
-)
+const { referencing } = configState()
+if (referencing.length === 1) log.ok(`wallpaper plugin configured in ${tilde(referencing[0])}`)
+else if (!referencing.length) fail("opencode-backdrop is not in opencode.json(c)")
+else log.warn(`opencode-backdrop is listed in ${referencing.map(tilde).join(" and ")}; keep one`)
+
+console.log(failed ? "\nResult: FAILED \u2014 see the \u2717 items above." : "\nResult: OK \u2014 all three plugins are active.")
 process.exit(failed ? 1 : 0)

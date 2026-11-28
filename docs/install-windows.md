@@ -34,9 +34,11 @@ $env:OPENCODE_CLI="D:\Apps\OpenCode\resources\opencode-cli.exe"; node install.mj
 
 安装器会：
 
-1. 复制两个本地插件到 `%USERPROFILE%\.config\opencode\plugins\`；
-2. 复制壁纸到 `%USERPROFILE%\.config\opencode\wallpapers\`；
-3. 安装 `opencode-backdrop` 并把壁纸目录写入 `opencode.json(c)`（修改前自动备份）。
+1. 检查 Node.js 与 CLI 能否启动；
+2. 用仓库版本替换 `%USERPROFILE%\.config\opencode\plugins\` 下的两个本地插件；
+3. 复制壁纸到 `%USERPROFILE%\.config\opencode\wallpapers\`；
+4. 安装 `opencode-backdrop` 并把壁纸目录写入 `opencode.json(c)`（修改前自动备份）；
+5. 通知正在运行的 OpenCode 重新加载配置。
 
 > 配置里的路径使用正斜杠，例如 `C:/Users/你/.config/opencode/wallpapers`。
 
@@ -110,9 +112,8 @@ node install.mjs
 ## 卸载
 
 ```powershell
-Remove-Item -Recurse -Force "$env:USERPROFILE\.config\opencode\plugins\macos-frosted-ui"
-Remove-Item -Recurse -Force "$env:USERPROFILE\.config\opencode\plugins\context-studio"
-& "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\resources\opencode-cli.exe" plugin remove 'github:viralcodex/opencode-backdrop#v0.2.0'
+node uninstall.mjs           # 删除插件、opencode-backdrop 条目和自带壁纸
+node uninstall.mjs --purge   # 同时删除掌控台缓存
 ```
 
-再从 `opencode.json(c)` 的 `plugins` 中删除对应条目。
+壁纸目录里你自己的图片会保留。之后在 设置 → 外观 换回内置主题即可。
